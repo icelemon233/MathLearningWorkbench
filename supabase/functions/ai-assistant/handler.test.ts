@@ -11,7 +11,7 @@ const lesson = { id: lessonId, owner_id: owner, student_id: studentId, lesson_da
 const content = { state: '课堂状态记录。', level: '知识掌握记录。', guidance: '对应的指导建议。', supplement: '', plan: '下月巩固重点。' };
 const report = { id: '50000000-0000-4000-8000-000000000001', owner_id: owner, student_id: studentId, period_start: '2026-10-01', period_end: '2026-10-31', title: '学习力报告', content, snapshot: { student, lessons: [lesson], knowledge: [] }, created_at: '2026-10-31T12:00:00Z' };
 type Call = { url: string; method: string; authorization: string | null; body: unknown };
-type Options = { nonowner?: boolean; invalidToken?: boolean; existing?: boolean; quotaDenied?: boolean; providerStatus?: number; interrupted?: boolean; sourceChanged?: boolean; missingSections?: boolean; provider?: 'deepseek' | 'doubao' };
+type Options = { knowledgePages?:boolean; driftingPage?:boolean; nonowner?: boolean; invalidToken?: boolean; existing?: boolean; quotaDenied?: boolean; providerStatus?: number; interrupted?: boolean; sourceChanged?: boolean; missingSections?: boolean; provider?: 'deepseek' | 'doubao' };
 function json(value: unknown, status = 200) { return new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } }); }
 
 async function mocked(options: Options, run: (calls: Call[]) => Promise<void>) {
@@ -41,7 +41,13 @@ async function mocked(options: Options, run: (calls: Call[]) => Promise<void>) {
     if (url.pathname === '/rest/v1/app_owner') return json(options.nonowner ? [] : [{ owner_id: owner }]);
     if (url.pathname === '/rest/v1/students') return json([student]);
     if (url.pathname === '/rest/v1/lessons') return json([lesson]);
-    if (url.pathname === '/rest/v1/student_knowledge') return json([]);
+    if (url.pathname === '/rest/v1/student_knowledge') {
+      if(!options.knowledgePages)return json([]);
+      const offset=Number(url.searchParams.get('offset')??0);
+      const total=offset===0||!options.driftingPage?2:3;
+      return new Response(JSON.stringify([{id:'k'+offset,note:'示例判断'+offset,status:'weak',updated_at:'2026-10-13',knowledge_point:{grade:'九年级',chapter:'函数',title:'第'+offset+'个函数知识点'}}]),
+       {status:206,headers:{'Content-Type':'application/json','Content-Range':offset+'-'+offset+'/'+total}});
+    }
     if (url.pathname === '/rest/v1/monthly_reports') return json(options.existing ? [report] : []);
     if (url.pathname === '/rest/v1/rpc/monthly_report_context') return json({ snapshot: report.snapshot, snapshot_hash: 'test-snapshot-hash' });
     if (url.pathname === '/rest/v1/rpc/consume_ai_quota') return json(options.quotaDenied ? false : true);
@@ -215,4 +221,35 @@ Deno.test('browser-supplied model credentials or URLs are rejected before quota/
     assert.equal(response.status, 400);
     assert.ok(calls.every((call) => !call.url.includes('consume_ai_quota') && !call.url.includes('api.deepseek.com')));
   });
+});
+
+Deno.test('insights include every page under a lower API cap and ignore client-controlled fields',async()=>{
+ await mocked({knowledgePages:true},async calls=>{
+   const result=await handler(request({action:'student_insights',student_id:studentId}));
+   assert.equal(result.status,200);
+   assert.ok((await result.json()).insights);
+   const reads=calls.filter(c=>c.url.includes('/student_knowledge?'));
+   assert.equal(reads.length,2);
+   assert.equal(new URL(reads[1].url).searchParams.get('offset'),'1');
+   assert.equal(new URL(reads[0].url).searchParams.get('student_id'),'eq.'+studentId);
+   const prompt=JSON.stringify(calls.find(c=>c.url.includes('api.deepseek.com'))?.body);
+   assert.ok(prompt.includes('第0个函数知识点')&&prompt.includes('第1个函数知识点'));
+ });
+});
+
+Deno.test('inconsistent knowledge pagination stops before consuming quota or drafting',async()=>{
+ await mocked({knowledgePages:true,driftingPage:true},async calls=>{
+  const result=await handler(request({action:'student_insights',student_id:studentId}));
+  assert.equal(result.status,409);
+  assert.equal((await result.json()).error.code,'knowledge_source_changed');
+  assert.ok(calls.every(c=>!c.url.includes('consume_ai_quota')&&!c.url.includes('api.deepseek.com')));
+ });
+});
+
+Deno.test('only the JSON media type is accepted, with optional parameters',async()=>{
+ await mocked({},async calls=>{
+   const result=await handler(request({}, {'Content-Type':'application/json-other'}));
+   assert.equal(result.status,415);
+   assert.equal(calls.length,0);
+ });
 });

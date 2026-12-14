@@ -41,13 +41,24 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.9
+
       - name: Validate public configuration
         run: node scripts/validate-config.mjs
 
-      - name: Test
+      - name: Check types, formatting, logic, database and public file boundary
+        run: pnpm check
+
+      - name: Test Edge Function with simulated services
+        run: pnpm test:edge
+
+      - name: Test the isolated production UI
         run: |
-          pnpm test
-          pnpm test:ai
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm test:browser
 
       - name: Build
         run: pnpm build
@@ -56,9 +67,7 @@ jobs:
         run: node scripts/validate-config.mjs --check-dist
 
       - name: Check public file boundary
-        run: |
-          pnpm test:publish
-          node scripts/validate-public-build.mjs
+        run: node scripts/validate-public-build.mjs
 
       - name: Record published revision
         env:

@@ -4,7 +4,20 @@ import { fileURLToPath } from 'node:url';
 import { containsCredential } from './validate-config.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const staticExtensions = new Set(['.svg', '.ico', '.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.woff', '.woff2', '.ttf', '.eot']);
+const staticExtensions = new Set([
+  '.svg',
+  '.ico',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.avif',
+  '.gif',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.eot',
+]);
 const forbiddenDirectories = new Set(['src', 'scripts', 'supabase', 'node_modules', 'tests', 'docs']);
 
 // The Pages artifact contains deployable web files only. Backend sources,

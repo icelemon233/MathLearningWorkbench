@@ -1,0 +1,7 @@
+dist/
+node_modules/
+src/shared/api/database.types.ts
+playwright-report/
+test-results/
+pnpm-lock.yaml
+**/*.lock

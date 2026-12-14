@@ -1,0 +1,185 @@
+.student-workspace {
+  display: grid;
+  grid-template-columns: clamp(246px, 22vw, 290px) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.roster {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 20px;
+  padding: 21px;
+}
+.roster-scroll {
+  max-height: calc(100dvh - 210px);
+  min-height: 80px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.roster-scroll button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  flex-shrink: 0;
+  width: 100%;
+  padding: 11px;
+  min-height: 63px;
+  border-radius: 13px;
+  overflow-wrap: anywhere;
+}
+.roster-scroll button:focus-visible {
+  outline-offset: -2px;
+}
+.roster-scroll button:hover {
+  background: var(--soft);
+}
+.roster-scroll button[aria-pressed='true'] {
+  color: var(--workbench-accent);
+  background: var(--nav-bg);
+}
+.roster-scroll span {
+  min-width: 0;
+}
+.roster-scroll strong,
+.roster-scroll small {
+  display: block;
+}
+.roster-scroll small {
+  color: var(--sub);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.profile-stack {
+  display: grid;
+  gap: var(--gap);
+}
+.profile-info .student-heading {
+  flex-wrap: wrap;
+}
+.profile-info .student-heading > div {
+  flex: 1 1 150px;
+}
+.profile-details {
+  margin-top: 23px;
+}
+.profile-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 23px;
+}
+.profile-actions > .ant-btn:last-child {
+  margin-left: auto;
+}
+.profile-records {
+  padding-top: 9px;
+}
+.profile-records .ant-tabs-tab {
+  font-size: 16px;
+  padding-block: 12px;
+}
+.profile-records .ant-tabs-content-holder {
+  min-width: 0;
+}
+.profile-records .ant-tabs-tabpane {
+  padding: 4px;
+}
+.profile-records .filter-bar {
+  margin-bottom: 17px;
+}
+.profile-records .lesson-filters .ant-input-affix-wrapper {
+  flex: 1;
+  min-width: 160px;
+}
+@media (max-width: 960px) {
+  .student-workspace {
+    grid-template-columns: 1fr;
+  }
+  .roster {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 180px);
+    padding: 17px;
+  }
+  .roster-scroll {
+    min-height: 0;
+    max-height: none;
+    grid-column: 1/-1;
+    flex-direction: row;
+    scroll-snap-type: x proximity;
+  }
+  .roster-scroll button {
+    width: auto;
+    max-width: 169px;
+    scroll-snap-align: start;
+    padding: 9px 13px;
+  }
+  .roster-scroll button span > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .roster-scroll button .student-avatar {
+    width: 32px !important;
+    height: 32px !important;
+  }
+}
+@media (max-width: 740px) {
+  .roster {
+    grid-template-columns: minmax(0, 1fr) 121px;
+    gap: 10px;
+    padding: 14px;
+  }
+  .roster-scroll button {
+    gap: 8px;
+    min-height: 56px;
+    max-width: 140px;
+    font-size: 14px;
+  }
+  .profile-info .student-heading {
+    gap: 12px;
+  }
+  .profile-info .student-heading > div {
+    flex-basis: 76px;
+  }
+  .profile-info .student-heading .ant-btn {
+    padding-inline: 11px;
+  }
+  .profile-actions {
+    gap: 8px;
+  }
+  .profile-actions .ant-btn {
+    padding-inline: 10px;
+  }
+  .profile-actions > .ant-btn:last-child {
+    margin-left: 0;
+  }
+  .profile-records {
+    padding-inline: 13px;
+  }
+  .profile-records .lesson-filters .ant-input-affix-wrapper {
+    min-width: 0;
+  }
+  .profile-records .filter-bar {
+    gap: 8px;
+  }
+  .profile-records .lesson-filters .ant-picker {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 360px) {
+  .roster {
+    grid-template-columns: 1fr;
+  }
+  .profile-info .student-heading > div {
+    flex-basis: 120px;
+  }
+}

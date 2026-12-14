@@ -21,8 +21,16 @@ export function validateFrontendConfig(env) {
   if (env.VITE_SUPABASE_URL?.trim()) {
     try {
       const url = new URL(env.VITE_SUPABASE_URL);
-      if (url.protocol !== 'https:' || !/^[a-z0-9-]+\.supabase\.co$/i.test(url.hostname)
-        || url.username || url.password || url.port || url.pathname !== '/' || url.search || url.hash) {
+      if (
+        url.protocol !== 'https:' ||
+        !/^[a-z0-9-]+\.supabase\.co$/i.test(url.hostname) ||
+        url.username ||
+        url.password ||
+        url.port ||
+        url.pathname !== '/' ||
+        url.search ||
+        url.hash
+      ) {
         errors.push('项目地址必须是托管项目的 HTTPS 根地址，不能包含凭证、路径或参数。');
       }
     } catch {
@@ -30,9 +38,13 @@ export function validateFrontendConfig(env) {
     }
   }
 
-  if (env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-    && !/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(env.VITE_SUPABASE_PUBLISHABLE_KEY)) {
-    errors.push('前端仅接受 sb_publishable_ 开头的公开密钥；禁止 secret、service_role、旧版 JWT 或模型密钥。');
+  if (
+    env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() &&
+    !/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(env.VITE_SUPABASE_PUBLISHABLE_KEY)
+  ) {
+    errors.push(
+      '前端仅接受 sb_publishable_ 开头的公开密钥；禁止 secret、service_role、旧版 JWT 或模型密钥。',
+    );
   }
   return errors;
 }
@@ -58,9 +70,11 @@ async function scanBuild(directory) {
     if (entry.isSymbolicLink()) {
       errors.push(`构建产物不允许符号链接：${relative(projectRoot, path)}。`);
     } else if (entry.isDirectory()) {
-      errors.push(...await scanBuild(path));
-    } else if (/\.(?:js|mjs|cjs|html|css|json|map|txt)$/i.test(entry.name)
-      && containsCredential(await readFile(path, 'utf8'))) {
+      errors.push(...(await scanBuild(path)));
+    } else if (
+      /\.(?:js|mjs|cjs|html|css|json|map|txt)$/i.test(entry.name) &&
+      containsCredential(await readFile(path, 'utf8'))
+    ) {
       errors.push(`构建产物疑似含有后端凭证：${relative(projectRoot, path)}。`);
     }
   }
@@ -75,7 +89,7 @@ async function main() {
   const { loadEnv } = await import('vite');
   const errors = validateFrontendConfig(loadEnv('production', projectRoot, 'VITE_'));
   if (!errors.length && args.includes('--check-dist')) {
-    errors.push(...await scanBuild(join(projectRoot, 'dist')));
+    errors.push(...(await scanBuild(join(projectRoot, 'dist'))));
   }
   if (errors.length) {
     for (const error of errors) console.error(error);

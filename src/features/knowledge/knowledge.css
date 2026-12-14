@@ -1,0 +1,98 @@
+.knowledge-name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.knowledge-name strong {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.knowledge-name small {
+  display: block;
+  color: var(--sub);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.knowledge-name p {
+  margin-top: 7px;
+  font-size: 14px;
+}
+.mastery-status,
+.weak-student {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 50%;
+  overflow-wrap: anywhere;
+}
+.weak-student {
+  color: var(--workbench-accent);
+  font-weight: 600;
+  text-align: left;
+}
+.weak-student:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.removed {
+  font-size: 13px;
+  background: var(--soft);
+  padding: 4px 9px;
+  border-radius: 7px;
+  margin-left: 9px;
+  color: var(--sub);
+}
+@media (max-width: 740px) {
+  .knowledge-name strong {
+    font-size: 15px;
+  }
+  .catalog-filters .ant-select {
+    grid-column: 1/-1;
+  }
+  .knowledge-list > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .mastery-list .knowledge-name {
+    flex-basis: 100%;
+  }
+  .knowledge-list > li,
+  .mastery-list > li {
+    gap: 5px;
+  }
+  .mastery-list > li {
+    justify-content: space-between;
+  }
+  .catalog-filters > .ant-checkbox-wrapper,
+  .mastery-filters > .ant-btn {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
+  .catalog-filters > .ant-checkbox-wrapper {
+    margin: 0;
+    padding: 0;
+    min-height: 38px;
+  }
+  .mastery-filters .ant-select {
+    font-size: 13px;
+  }
+  .weak-list > li {
+    gap: 12px;
+  }
+  .weak-student {
+    max-width: 42%;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 375px) {
+  .knowledge-list .row-actions .ant-btn-icon {
+    display: none;
+  }
+  .knowledge-list .row-actions .ant-btn {
+    min-width: 44px;
+    padding-inline: 5px;
+  }
+  .knowledge-list .knowledge-name strong {
+    text-wrap: balance;
+  }
+}

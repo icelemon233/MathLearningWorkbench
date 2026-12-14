@@ -1,7 +1,7 @@
 // Runs only against ephemeral local Postgres with synthetic records.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-const { PGlite } = await import(process.env.PGLITE_TEST_MODULE ?? '@electric-sql/pglite');
+import { PGlite } from '@electric-sql/pglite';
 const db = new PGlite();
 const owner = '10000000-0000-4000-8000-000000000001', other = '10000000-0000-4000-8000-000000000002';
 const student = '20000000-0000-4000-8000-000000000001';

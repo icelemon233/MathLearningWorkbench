@@ -10,7 +10,17 @@
     "test": "vitest run",
     "test:publish": "node --test scripts/validate-public-build.check.mjs",
     "test:ai": "node --experimental-transform-types --test supabase/functions/ai-assistant/logic.test.ts supabase/functions/ai-assistant/feedback.test.ts",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests scripts supabase/functions supabase/tests *.config.ts eslint.config.js",
+    "format": "prettier --write src tests scripts *.config.ts eslint.config.js",
+    "format:check": "prettier --check src tests scripts *.config.ts eslint.config.js",
+    "test:db": "node supabase/tests/schema.test.mjs && node supabase/tests/student-profile.test.mjs",
+    "test:edge": "cd supabase/functions/ai-assistant && deno check --frozen --node-modules-dir=none --config deno.json index.ts handler.test.ts && deno test --frozen --node-modules-dir=none --config deno.json --allow-env --deny-net handler.test.ts",
+    "test:browser": "node scripts/build-browser-fixture.mjs && playwright test",
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm test:ai && pnpm test:db && pnpm test:publish",
+    "test:browser:all": "node scripts/build-browser-fixture.mjs && playwright test --browser=all",
+    "check:release": "pnpm check && pnpm test:edge && pnpm test:browser && node scripts/validate-config.mjs && pnpm build && node scripts/validate-config.mjs --check-dist && node scripts/validate-public-build.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "6.3.4",
@@ -22,12 +32,22 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.19.5",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "5.1.4",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
     "typescript": "6.0.2",
+    "typescript-eslint": "8.75.0",
     "vite": "7.3.7",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   },
   "author": "Cinna"
 }

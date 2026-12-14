@@ -8,6 +8,10 @@ A workspace for math tutors to keep lesson records, track topic mastery, and pre
 
 [Open workspace](https://icelemon233.github.io/MathLearningWorkbench/). The hosted workspace requires an authorized account.
 
+## Student gallery
+
+Select a portrait to see that student’s latest lessons, topic mastery and next plan. Use the arrow keys to switch students or **Ctrl / Cmd + K** to search. Portraits are generated locally from stable IDs.
+
 ## Lessons and reports
 
 - Maintain student profiles and a math topic catalog.
@@ -31,6 +35,10 @@ pnpm dev
 ```
 
 Open the local address printed by the server and sign in with the account configured for your deployment.
+
+## Development
+
+Run `pnpm check` for linting, formatting, type checks, unit and integration tests, SQL checks and public-build tests. Use `pnpm test:edge` with Deno 2.9.9 and `pnpm test:browser` after installing the Playwright Chromium shell. Both suites use isolated fixtures. See the [project structure](docs/architecture.md) and [verification guide](docs/deployment.md#本地检查).
 
 ## Deployment
 

@@ -1,9 +1,8 @@
 // Uses an ephemeral in-memory Postgres instance; never connects to Supabase.
-// Install @electric-sql/pglite in the test environment, or set PGLITE_TEST_MODULE
-// to its absolute file: URL. Fixtures below are synthetic and are not app seeds.
+// The locked PGlite dependency runs in memory. Fixtures are synthetic.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-const { PGlite } = await import(process.env.PGLITE_TEST_MODULE ?? '@electric-sql/pglite');
+import { PGlite } from '@electric-sql/pglite';
 const db = new PGlite();
 const owner = '10000000-0000-4000-8000-000000000001';
 const other = '10000000-0000-4000-8000-000000000002';
@@ -178,6 +177,27 @@ try {
   await rejectsCode(() => deleteLesson(lesson1, latest.updated_at), 'P0002', 'lesson_missing');
   await rejectsCode(() => saveLesson({ ...latest, content: '不能复活课堂', knowledge_updates: [] }, latest.updated_at), '40001', 'lesson_conflict');
   check((await one('select count(*)::int as n from public.lessons where id=$1::uuid', [lesson1])).n === 0, 'stale edit cannot recreate the deleted lesson');
+  // The client generates the UUID when a new form opens. Losing the response
+  // and retrying with that UUID must not create a second lesson or snapshot row.
+  const retry = { id: '40000000-0000-4000-8000-000000000091', student_id: student, lesson_date: '2026-11-06', content: '重试的课堂', knowledge_updates: [] };
+  const accepted = await saveLesson(retry);
+  check(accepted.id === retry.id, 'save_lesson preserves the client UUID');
+  await rejectsCode(() => saveLesson(retry), '40001', 'lesson_conflict');
+  const monthAfterRetry = await saveReport(reportContent, null, '2026-11-01', '2026-11-30');
+  check(monthAfterRetry.snapshot.lessons.length === 1 && monthAfterRetry.snapshot.lessons[0].id === retry.id, 'the retry counts only once in the next report');
+
+  // Exercise the same atomic ID/version predicates as the profile and catalog
+  // APIs. Keep PostgreSQL timestamp precision even when JS dates round to ms.
+  const studentVersion = (await one('select updated_at::text as v from public.students where id=$1', [student])).v;
+  await db.query("update public.students set goal='更新的目标' where id=$1", [student]);
+  const studentPatch = await db.query("update public.students set notes='旧稿' where id=$1 and updated_at=$2::timestamptz returning id", [student, studentVersion]);
+  check(studentPatch.rows.length === 0, 'stale edits cannot replace the saved student profile');
+  check((await one('select goal from public.students where id=$1', [student])).goal === '更新的目标', 'newer student values are retained');
+  const topicVersion = (await one('select updated_at::text as v from public.knowledge_points where id=$1', [point])).v;
+  await db.query("update public.knowledge_points set title='更新的名称' where id=$1", [point]);
+  const topicPatch = await db.query('update public.knowledge_points set sort_order=2 where id=$1 and updated_at=$2::timestamptz returning id', [point, topicVersion]);
+  check(topicPatch.rows.length === 0, 'stale edits cannot overwrite the shared catalog');
+
   await db.query('update public.students set archived=true where id=$1::uuid', [student]);
   check(await deleteLesson(lesson2, second.updated_at) === lesson2, 'lessons of archived students can be deleted');
   check((await one('select last_lesson_id from public.student_knowledge where knowledge_point_id=$1::uuid', [secondPoint])).last_lesson_id === null, 'archived student deletion detaches the source');

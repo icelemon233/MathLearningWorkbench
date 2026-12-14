@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
+import { readKnowledge } from './student-knowledge.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.117.3/cors';
 import {
   ApiError, allowedOrigin, databaseError, feedbackOutput, insightsOutput, messagesFor, modelEndpoint,
@@ -78,7 +79,7 @@ export async function handler(request: Request): Promise<Response> {
     headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (request.method !== 'POST') throw new ApiError(405, 'method_not_allowed', '仅支持 POST 请求。');
-    if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) {
+    if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
       throw new ApiError(415, 'json_required', '请求内容必须为 JSON。');
     }
     if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY_BYTES) throw new ApiError(413, 'payload_too_large', '请求内容过长。');
@@ -127,15 +128,15 @@ export async function handler(request: Request): Promise<Response> {
       if (!student) throw new ApiError(404, 'student_missing', '未找到学生记录。');
       source = { student, lesson };
     } else {
-      const [studentResult, lessonsResult, knowledgeResult] = await Promise.all([
+      const [studentResult, lessonsResult, knowledge] = await Promise.all([
         client.from('students').select('*').eq('id', action.student_id).maybeSingle(),
-        client.from('lessons').select('*').eq('student_id', action.student_id).order('lesson_date', { ascending: false }).order('created_at', { ascending: false }).limit(24),
-        client.from('student_knowledge').select('*, knowledge_point:knowledge_points(*)').eq('student_id', action.student_id),
+        client.from('lessons').select('*').eq('student_id', action.student_id).order('lesson_date', { ascending: false }).order('created_at', { ascending: false }).order('id').limit(24),
+        readKnowledge(client, action.student_id),
       ]);
-      for (const result of [studentResult, lessonsResult, knowledgeResult]) if (result.error) throw databaseError(result.error);
+      for (const result of [studentResult, lessonsResult]) if (result.error) throw databaseError(result.error);
       if (!studentResult.data) throw new ApiError(404, 'student_missing', '未找到学生记录。');
-      if (!lessonsResult.data?.length && !knowledgeResult.data?.length) throw new ApiError(422, 'no_evidence', '请先记录课堂情况或知识掌握情况。');
-      source = { student: studentResult.data, lessons: lessonsResult.data ?? [], knowledge: knowledgeResult.data ?? [] };
+      if (!lessonsResult.data?.length && !knowledge.length) throw new ApiError(422, 'no_evidence', '请先记录课堂情况或知识掌握情况。');
+      source = { student: studentResult.data, lessons: lessonsResult.data ?? [], knowledge };
     }
     // Validate configuration/source before consuming the persistent request quota.
     modelEndpoint(Deno.env.get('AI_BASE_URL'));

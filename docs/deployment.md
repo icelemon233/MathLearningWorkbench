@@ -4,11 +4,11 @@
 
 ## 准备后端
 
-按[后端配置说明](../supabase/backend-setup.md)初始化专用项目、所有者账户与 AI 函数。先执行 `schema.sql`，再执行 `lesson-deletion.sql`；不要在已有同名业务表的项目重复运行初始脚本。
+按[后端配置说明](../supabase/backend-setup.md)初始化专用项目、所有者账户与 AI 函数。空库依次应用 `schema.sql`、`lesson-deletion.sql` 和 `migrations/20261031155844_student_profile_details.sql`。已有项目只补尚未执行的增量变更，避免重放初始化脚本。
 
 教学记录保存在数据库，导出的报告保存在使用者设备。仓库保存程序与数据库结构，不提交学生资料、账户标识、密码或模型密钥。公开源码不会授予数据库访问权限，权限仍由登录会话、所有者白名单与 RLS 决定。
 
-AI 辅助为可选功能。模型凭据通过 Edge Function Secrets 配置，不传入前端构建。`ALLOWED_ORIGIN` 填网站 origin，例如 `https://example.github.io`，不包含仓库路径；不能使用 `*`。
+AI 辅助为可选功能。模型凭据通过 Edge Function Secrets 配置，不传入前端构建。`ALLOWED_ORIGIN` 填网站 origin，例如 `https://example.github.io`，不包含仓库路径。开发环境要使用真实模型时，在开发项目的函数配置中用逗号分隔允许的实际来源，例如 `http://127.0.0.1:5173`。`localhost` 与 `127.0.0.1` 是不同来源。请勿放宽到 `*`。未配置 AI 时仍能手动编辑反馈和生成报告。
 
 ## 配置仓库
 
@@ -27,20 +27,19 @@ AI 辅助为可选功能。模型凭据通过 Edge Function Secrets 配置，不
 
 ## 本地检查
 
-运行环境为 Node.js 24、pnpm 11.25.0。复制 `.env.example` 为 `.env.local`，填写自己的公开前端配置后执行：
+使用 Node.js 24、pnpm 11.25.0。完整验收还需要 Deno 2.9.9 及 Playwright Chromium。按 `.env.example` 在本地创建 `.env.local`，只填写公开配置。
 
 ```sh
 corepack enable
 corepack prepare pnpm@11.25.0 --activate
 pnpm install --frozen-lockfile
-node scripts/validate-config.mjs
-pnpm test
-pnpm test:ai
-pnpm test:publish
-pnpm build
-node scripts/validate-config.mjs --check-dist
-node scripts/validate-public-build.mjs
+pnpm exec playwright install --only-shell chromium
+pnpm check:release
 ```
+
+`pnpm check` 包含静态检查、前端和 AI 逻辑、内存数据库、发布边界测试。`pnpm test:edge` 使用 Deno 在模拟服务上运行请求处理测试。`pnpm test:browser` 每次单独构建模拟站点到 `test-results/site/`。其他浏览器可运行 `pnpm exec playwright install chromium firefox webkit` 后执行 `pnpm test:browser:all`。
+
+GitHub Pages 工作流只发布网页。修改 AI 函数后，需要在目标 Supabase 项目单独部署 `ai-assistant`。本地验证不会发布任何内容。
 
 配置检查仅允许项目地址和 publishable key 两个 `VITE_` 变量；构建检查拒绝源映射、环境文件、符号链接及常见后端凭证。生产构建使用相对资源路径，可部署在仓库对应的 Pages 子路径。
 
