@@ -18,7 +18,7 @@ export type Destination = {
   tab?: ProfileTab;
   status?: MasteryStatus;
   archived?: boolean;
-  query?: string;
+  pointId?: string;
   month?: string;
 };
 export type DialogState =

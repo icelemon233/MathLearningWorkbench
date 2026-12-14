@@ -1,4 +1,4 @@
-import { lazy, useCallback, useEffect, useState } from 'react';
+import { lazy, useCallback, useEffect, useReducer, useState } from 'react';
 import { Alert, Button } from 'antd';
 import { Brand } from '@/shared/ui/Brand';
 import { AsyncBoundary, Loading } from '@/shared/ui/AsyncBoundary';
@@ -31,7 +31,14 @@ type ShellProps = {
   signOut: () => Promise<void>;
 };
 function Shell({ data, refresh, loading, error, signOut }: ShellProps) {
-  const [destination, setDestination] = useState<Destination>(() => ({ page: currentPage() }));
+  // Re-opening the same search hit must also reset changes to page-local filters.
+  const [{ destination, visit }, setDestination] = useReducer(
+    (previous: { destination: Destination; visit: number }, next: Destination) => ({
+      destination: next,
+      visit: previous.visit + 1,
+    }),
+    { destination: { page: currentPage() }, visit: 0 },
+  );
   const [selected, setSelected] = useState('');
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const operation = useOperation(refresh, dialog !== null);
@@ -107,7 +114,7 @@ function Shell({ data, refresh, loading, error, signOut }: ShellProps) {
             }
           />
         )}
-        <AsyncBoundary key={JSON.stringify(destination)}>
+        <AsyncBoundary key={visit}>
           <Current />
         </AsyncBoundary>
       </main>

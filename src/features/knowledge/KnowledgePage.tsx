@@ -12,13 +12,16 @@ import './knowledge.css';
 export default function KnowledgePage() {
   const { data, destination, run, open, navigate, busy } = useWorkbench();
   const [grade, setGrade] = useState<string>();
-  const [query, setQuery] = useState(destination.query ?? '');
+  const [pointId, setPointId] = useState(destination.pointId);
+  const target = pointId ? data.knowledgePoints.find((point) => point.id === pointId) : undefined;
+  const [query, setQuery] = useState('');
   const [includeRemoved, setIncludeRemoved] = useState(false);
   const [weakOnly, setWeakOnly] = useState(destination.status === 'weak');
   const keyword = query.trim().toLowerCase();
   const grades = [...new Set(data.knowledgePoints.map((p) => p.grade))];
   const rows = data.knowledgePoints.filter(
     (p) =>
+      (!target || p.id === target.id) &&
       (includeRemoved || !p.archived) &&
       (!grade || p.grade === grade) &&
       [p.title, p.chapter].some((v) => v.toLowerCase().includes(keyword)),
@@ -38,7 +41,7 @@ export default function KnowledgePage() {
       p.archived ? '已恢复知识点选项' : '已移除选项，历史记录保留',
       ['knowledgePoints'],
     );
-  const pageKey = JSON.stringify([grade, query, includeRemoved, weakOnly]);
+  const pageKey = JSON.stringify([grade, query, pointId, includeRemoved, weakOnly]);
   return (
     <>
       <PageHeading
@@ -56,7 +59,10 @@ export default function KnowledgePage() {
             placeholder="全部年级"
             options={grades.map((value) => ({ value, label: value }))}
             value={grade}
-            onChange={setGrade}
+            onChange={(value) => {
+              setPointId(undefined);
+              setGrade(value);
+            }}
             allowClear
           />
           <Input
@@ -64,8 +70,11 @@ export default function KnowledgePage() {
             aria-label="搜索知识点"
             placeholder="搜索章节或知识点"
             allowClear
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={target?.title ?? query}
+            onChange={(e) => {
+              setPointId(undefined);
+              setQuery(e.target.value);
+            }}
           />
           <Checkbox checked={weakOnly} onChange={(e) => setWeakOnly(e.target.checked)}>
             只看薄弱项

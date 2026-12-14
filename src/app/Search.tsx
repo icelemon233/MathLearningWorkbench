@@ -1,92 +1,114 @@
-import { useState } from 'react';
-import { Input } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Input, type InputRef } from 'antd';
+import { SearchOutlined, ReadOutlined } from '@ant-design/icons';
 import { StudentAvatar } from '@/shared/ui/StudentAvatar';
 import { Blank } from '@/shared/ui/Content';
-import { displayDate } from '@/shared/lib/dates';
 import { useWorkbench } from './workbench';
 import { readReport } from '@/features/reports/api';
+import { searchResults, type SearchResult } from './searchResults';
+
+const PAGE_SIZE = 24;
 
 export default function Search() {
   const { data, open, close, navigate, run, busy } = useWorkbench();
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const input = useRef<InputRef>(null);
+  const list = useRef<HTMLUListElement>(null);
   const term = query.trim().toLowerCase();
-  const students = new Map(data.students.map((s) => [s.id, s]));
-  const matches = (...values: string[]) => values.some((t) => t.toLowerCase().includes(term));
-  const results = [
-    ...data.students
-      .filter((s) => matches(s.name, s.grade, s.school))
-      .slice(0, 6)
-      .map((s) => ({
-        id: s.id,
-        avatar: s.id,
-        title: s.name,
-        label: s.grade + (s.archived ? ' · 已归档' : ''),
-        action: () => {
-          close();
-          navigate({ page: 'students', studentId: s.id, archived: s.archived });
-        },
-      })),
-    ...data.lessons
-      .filter((l) => matches(l.content, l.problems, students.get(l.student_id)?.name ?? ''))
-      .slice(0, 6)
-      .map((l) => ({
-        id: l.id,
-        avatar: l.student_id,
-        title: l.content,
-        label: (students.get(l.student_id)?.name ?? '学生') + ' · ' + displayDate(l.lesson_date),
-        action: () => open({ kind: 'feedback', lesson: l }),
-      })),
-    ...data.knowledgePoints
-      .filter((p) => !p.archived && matches(p.title, p.grade, p.chapter))
-      .slice(0, 5)
-      .map((p) => ({
-        id: p.id,
-        avatar: null,
-        title: p.title,
-        label: p.grade + ' · ' + p.chapter,
-        action: () => {
-          close();
-          navigate({ page: 'knowledge', query: p.title });
-        },
-      })),
-    ...data.reports
-      .filter((r) => matches(r.student_name, r.title))
-      .slice(0, 4)
-      .map((r) => ({
-        id: r.id,
-        avatar: r.student_id,
-        title: r.title,
-        label: r.student_name + ' · 月报',
-        action: () => void run(async () => open({ kind: 'reportView', report: await readReport(r.id) })),
-      })),
-  ];
+  const { items, more } = useMemo(() => searchResults(data, term, limit), [data, term, limit]);
+
+  function choose(target: SearchResult['target']) {
+    if (busy) return;
+    switch (target.kind) {
+      case 'student':
+        close();
+        navigate({ page: 'students', studentId: target.id, archived: target.archived });
+        return;
+      case 'lesson':
+        open({ kind: 'feedback', lesson: target.lesson });
+        return;
+      case 'knowledge':
+        close();
+        navigate({ page: 'knowledge', pointId: target.id });
+        return;
+      case 'report':
+        void run(async () => open({ kind: 'reportView', report: await readReport(target.id) }));
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229 || busy) return;
+    const fromInput = event.target === input.current?.input;
+    if (fromInput && event.key === 'Enter' && term && items[0]) {
+      event.preventDefault();
+      choose(items[0].target);
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const buttons = Array.from(list.current?.querySelectorAll('button') ?? []);
+    const index = buttons.findIndex((button) => button === event.target);
+    if (!buttons.length || (!fromInput && index < 0)) return;
+    event.preventDefault();
+    if (event.key === 'ArrowUp' && index <= 0) {
+      input.current?.focus();
+      return;
+    }
+    buttons[index + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+  }
+
   return (
-    <div className="page-stack">
+    <div className="search-panel" onKeyDown={onKeyDown}>
       <Input
+        ref={input}
         autoFocus
         allowClear
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setLimit(PAGE_SIZE);
+        }}
         placeholder="搜索学生、课堂、知识点或月报"
         aria-label="搜索工作台内容"
         prefix={<SearchOutlined aria-hidden="true" />}
       />
-      {!results.length ? (
+      {!items.length ? (
         <Blank title="没有匹配的记录" />
       ) : (
-        <ul className="search-list">
-          {results.map((item) => (
-            <li key={item.id}>
-              <button disabled={busy} onClick={item.action} type="button">
-                {item.avatar && <StudentAvatar id={item.avatar} size={36} />}
-                <span>
-                  <strong>{item.title}</strong>
-                  <small>{item.label}</small>
+        <ul key={term} className="search-list" aria-label="搜索结果" ref={list}>
+          {items.map(({ target, title, label, avatar }) => (
+            <li key={target.kind + ':' + target.id}>
+              <button type="button" disabled={busy} onClick={() => choose(target)}>
+                {avatar ? (
+                  <StudentAvatar id={avatar} size={36} />
+                ) : (
+                  <span className="search-point" aria-hidden="true">
+                    <ReadOutlined aria-hidden="true" />
+                  </span>
+                )}
+                <span className="search-copy">
+                  <strong>{title}</strong>
+                  <small>{label}</small>
                 </span>
               </button>
             </li>
           ))}
+          {more > 0 && (
+            <li>
+              <button
+                type="button"
+                className="search-more"
+                disabled={busy}
+                onClick={() => {
+                  const nextIndex = items.length;
+                  setLimit((value) => value + PAGE_SIZE);
+                  requestAnimationFrame(() => list.current?.querySelectorAll('button')[nextIndex]?.focus());
+                }}
+              >
+                查看更多（剩余 {more} 条）
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>
