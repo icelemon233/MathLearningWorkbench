@@ -53,8 +53,10 @@ export function Dialog({ title, children, close, busy = false, wide = false, err
   }
   return (
     <>
+      {/* Keep action targets stationary even on the first frame after opening. */}
       <Modal
         open
+        transitionName="ant-fade"
         title={title}
         onCancel={requestClose}
         footer={null}
@@ -83,6 +85,7 @@ export function Dialog({ title, children, close, busy = false, wide = false, err
       {confirm && (
         <Modal
           open
+          transitionName="ant-fade"
           title="放弃未保存的修改？"
           centered
           width={395}

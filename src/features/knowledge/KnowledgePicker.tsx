@@ -161,6 +161,7 @@ export function KnowledgePicker({
         </Button>
       </div>
       <Modal
+        transitionName="ant-fade"
         title="管理知识点选项"
         open={manageOpen}
         onCancel={() => setManageOpen(false)}
