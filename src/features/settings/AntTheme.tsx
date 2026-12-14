@@ -108,7 +108,8 @@ export default function AntTheme({ children }: { children: ReactNode }) {
         message={{
           top: 'var(--notice-top, 80px)',
           pauseOnHover: false,
-          styles: { root: { pointerEvents: 'none' } },
+          transitionName: 'workbench-toast',
+          classNames: { root: 'workbench-notice' },
         }}
       >
         {children}

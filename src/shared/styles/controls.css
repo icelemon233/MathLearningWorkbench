@@ -26,6 +26,26 @@
   font: 15px/1.55 var(--font);
   color: var(--ink);
 }
+/* Plain status messages should not capture clicks, including during entry. */
+.ant-message .workbench-notice,
+.ant-message .workbench-notice * {
+  pointer-events: none;
+}
+.workbench-toast-appear,
+.workbench-toast-enter {
+  animation: toast-in 160ms ease-out;
+}
+.workbench-toast-leave {
+  animation: toast-in 120ms ease-in reverse;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .themed-app h1,
 .themed-app h2,
 .themed-app h3 {

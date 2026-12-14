@@ -291,8 +291,25 @@ test('the profile can be archived and restored without changing its saved record
   await expect(page.locator('.page-count')).toHaveText('11 位');
   const notice = page.getByText('学生已归档，历史记录保留', { exact: true });
   await expect(notice).toBeVisible();
-  const navBar = await page.getByRole('navigation').boundingBox();
-  expect((await notice.boundingBox()).y).toBeGreaterThanOrEqual(navBar.y + navBar.height);
+  const navigation = page.getByRole('navigation');
+  const lessonsButton = button(navigation, '课堂记录');
+  // The confirmation popup may scroll the page. Check the hit target with
+  // both the navigation and the success message visible at the same time.
+  await lessonsButton.scrollIntoViewIfNeeded();
+  await expect(notice).toBeVisible();
+  expect(
+    await lessonsButton.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return element.contains(
+        document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2),
+      );
+    }),
+  ).toBe(true);
+  const navBar = await navigation.boundingBox();
+  await expect
+    .poll(async () => (await notice.boundingBox())?.y ?? -1)
+    .toBeGreaterThanOrEqual(navBar.y + navBar.height);
+  await expect(notice).toBeVisible();
   await nav(page, '课堂记录');
   const row = page.locator('.lesson-list li').first();
   await expect(row.getByRole('button', { name: /编.*辑/ })).toBeDisabled();
