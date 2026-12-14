@@ -103,7 +103,16 @@ export default function AntTheme({ children }: { children: ReactNode }) {
         },
       }}
     >
-      <AntdApp className="themed-app">{children}</AntdApp>
+      <AntdApp
+        className="themed-app"
+        message={{
+          top: 'var(--notice-top, 80px)',
+          pauseOnHover: false,
+          styles: { root: { pointerEvents: 'none' } },
+        }}
+      >
+        {children}
+      </AntdApp>
     </ConfigProvider>
   );
 }

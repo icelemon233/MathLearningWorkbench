@@ -289,6 +289,10 @@ test('the profile can be archived and restored without changing its saved record
   await page.locator('.ant-popconfirm .ant-btn-primary').click();
   await expect.poll(() => data.students[0].archived).toBe(true);
   await expect(page.locator('.page-count')).toHaveText('11 位');
+  const notice = page.getByText('学生已归档，历史记录保留', { exact: true });
+  await expect(notice).toBeVisible();
+  const navBar = await page.getByRole('navigation').boundingBox();
+  expect((await notice.boundingBox()).y).toBeGreaterThanOrEqual(navBar.y + navBar.height);
   await nav(page, '课堂记录');
   const row = page.locator('.lesson-list li').first();
   await expect(row.getByRole('button', { name: /编.*辑/ })).toBeDisabled();

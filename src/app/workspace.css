@@ -378,6 +378,9 @@
   background: var(--warm-bg);
 }
 @media (max-width: 1099px) {
+  :root {
+    --notice-top: 122px;
+  }
   .app-header {
     flex-wrap: wrap;
     padding: 14px 0 10px;
